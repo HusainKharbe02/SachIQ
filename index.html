@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SachIQ — Real internships. Zero fee scams.</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#1d4ed855,transparent),radial-gradient(800px 500px at 0% 20%,#7c3aed44,transparent),#070b14;color:#e5e7eb;line-height:1.6}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;backdrop-filter:blur(14px);background:#070b14cc;border-bottom:1px solid #ffffff14;padding:16px 6vw;display:flex;justify-content:space-between;align-items:center;z-index:10}
+.logo{font-size:28px;font-weight:900;letter-spacing:-.5px}.logo span{color:#38bdf8}
+nav{display:flex;gap:22px;color:#cbd5e1;font-size:15px}nav a:hover{color:#fff}
+.hero{padding:84px 6vw 48px;max-width:1180px;margin:auto;text-align:center}
+.badge{display:inline-block;padding:6px 14px;border:1px solid #38bdf855;border-radius:999px;color:#7dd3fc;background:#0ea5e914;font-size:14px;margin-bottom:22px}
+h1{font-size:clamp(42px,7vw,76px);line-height:1.05;letter-spacing:-2px;background:linear-gradient(90deg,#fff,#7dd3fc,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:720px;margin:22px auto;color:#94a3b8;font-size:19px}
+.card{max-width:860px;margin:36px auto;background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid #ffffff1a;border-radius:24px;padding:28px;text-align:left;box-shadow:0 30px 80px #0008}
+label{font-weight:700;display:block;margin-bottom:10px}
+textarea{width:100%;min-height:150px;resize:vertical;border-radius:16px;border:1px solid #ffffff22;background:#020617;color:#f8fafc;padding:16px;font:inherit;outline:none}
+textarea:focus{border-color:#38bdf8;box-shadow:0 0 0 4px #38bdf822}
+button{margin-top:16px;width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:800;font-size:17px;color:#020617;background:linear-gradient(90deg,#38bdf8,#a78bfa);cursor:pointer}
+button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait}
+#result{margin-top:20px;display:none;border-radius:16px;padding:20px;background:#020617;border:1px solid #ffffff1a}
+.score{font-size:44px;font-weight:900}.verdict{font-size:20px;font-weight:800}
+.flags{margin:10px 0 0 20px;color:#cbd5e1}.muted{color:#94a3b8;font-size:14px;margin-top:12px}
+.grid{max-width:1180px;margin:24px auto 80px;padding:0 6vw;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
+.tile{background:#ffffff08;border:1px solid #ffffff14;border-radius:20px;padding:24px}.tile h3{font-size:21px;margin-bottom:8px}.tile p{color:#94a3b8}
+footer{text-align:center;color:#64748b;padding:32px;border-top:1px solid #ffffff10}
+@media(max-width:700px){nav{display:none}.hero{padding-top:56px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="#">Sach<span>IQ</span></a><nav><a href="#find">Find</a><a href="#check">Check</a><a href="#apply">Apply</a><a href="#track">Track</a><a href="#prepare">Prepare</a></nav></header>
+<main>
+<section class="hero">
+<div class="badge">Internship Copilot for Indian students</div>
+<h1>Real internships. Zero fee scams.</h1>
+<p class="sub">Find genuine internships, check offers for fee-scam red flags, draft clarification emails, track applications, and prepare for interviews — before you pay anyone anything.</p>
+<div class="card" id="check">
+<label for="offerText">Paste the internship offer text</label>
+<textarea id="offerText" placeholder="Example: Pay a registration fee today only, no interview, contact on WhatsApp for certificate..."></textarea>
+<button id="checkBtn" type="button">Check Offer</button>
+<div id="result" aria-live="polite"></div>
+<p class="muted">Local testing: this page calls POST http://127.0.0.1:8000/check — start the FastAPI backend first with uvicorn main:app --reload.</p>
+</div>
+</section>
+<section class="grid">
+<article class="tile" id="find"><h3>Find</h3><p>Discover genuine free internships that match your skills and goals.</p></article>
+<article class="tile"><h3>Check</h3><p>Get a risk score and red flags before trusting any offer.</p></article>
+<article class="tile" id="apply"><h3>Apply</h3><p>Draft clear clarification emails and apply with confidence.</p></article>
+<article class="tile" id="track"><h3>Track</h3><p>Track applications, deadlines, and follow-ups in one place.</p></article>
+<article class="tile" id="prepare"><h3>Prepare</h3><p>Prepare for interviews with focused practice and guidance.</p></article>
+</section>
+</main>
+<footer>SachIQ — Real internships. Zero fee scams.</footer>
+<script>
+const btn=document.getElementById('checkBtn');
+const result=document.getElementById('result');
+btn.addEventListener('click',async()=>{
+  const text=document.getElementById('offerText').value.trim();
+  result.style.display='block';
+  if(!text){result.innerHTML='<p class="verdict">Paste an offer first.</p>';return;}
+  btn.disabled=true;btn.textContent='Checking...';result.innerHTML='<p>Checking offer...</p>';
+  try{
+    const res=await fetch('http://127.0.0.1:8000/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    if(!res.ok)throw new Error('Request failed: '+res.status);
+    const data=await res.json();
+    const color=data.score>=60?'#f87171':data.score>=30?'#fbbf24':'#34d399';
+    const flags=(data.flags&&data.flags.length)?'<ul class="flags">'+data.flags.map(f=>'<li>'+f+'</li>').join('')+'</ul>':'<p class="muted">No red flags detected.</p>';
+    result.innerHTML='<div class="score" style="color:'+color+'">'+data.score+'/100</div><p class="verdict">'+data.verdict+'</p>'+flags;
+  }catch(err){
+    result.innerHTML='<p class="verdict">Could not reach the local backend.</p><p class="muted">Start it with: uvicorn main:app --reload, then try again. ('+err.message+')</p>';
+  }finally{btn.disabled=false;btn.textContent='Check Offer';}
+});
+</script>
+</body>
+</html>
