@@ -74,12 +74,39 @@
           Check Offer
         </button>
 
+        <!-- Offer letter upload -->
+        <div class="my-6 flex items-center gap-4 text-sm text-slate-500">
+          <span class="h-px flex-1 bg-white/10"></span>
+          <span>or upload your offer letter</span>
+          <span class="h-px flex-1 bg-white/10"></span>
+        </div>
+        <label for="offerFile" class="mb-3 block font-bold">
+          Upload offer letter (.pdf, .txt, or image)
+        </label>
+        <input
+          id="offerFile"
+          type="file"
+          accept=".pdf,.txt,image/*"
+          class="w-full rounded-2xl border border-dashed border-white/20 bg-slate-950 p-4 text-slate-300 file:mr-4 file:rounded-xl file:border-0 file:bg-sky-400 file:px-4 file:py-2 file:font-bold file:text-slate-950 hover:file:bg-sky-300"
+        />
+        <button
+          id="uploadBtn"
+          type="button"
+          class="mt-4 w-full rounded-2xl border border-sky-400/40 bg-sky-400/10 px-6 py-4 text-lg font-extrabold text-sky-300 transition hover:bg-sky-400/20 disabled:cursor-wait disabled:opacity-60"
+        >
+          Upload &amp; Check
+        </button>
+        <p class="mt-3 text-sm text-slate-500">
+          PDF and TXT files are checked now. Image/screenshot checking with OCR is coming soon.
+        </p>
+
         <!-- Result -->
         <div id="result" aria-live="polite" class="mt-5 hidden rounded-2xl border border-white/10 bg-slate-950 p-5"></div>
 
         <p class="mt-4 text-sm text-slate-500">
-          Local testing: this page calls POST http://127.0.0.1:8000/check — start the FastAPI
-          backend first with <code class="text-slate-300">uvicorn main:app --reload</code>.
+          Local testing: paste check calls POST http://127.0.0.1:8000/check and upload calls
+          POST http://127.0.0.1:8000/check-file — start the FastAPI backend first with
+          <code class="text-slate-300">uvicorn main:app --reload</code>.
         </p>
       </div>
     </section>
@@ -115,54 +142,95 @@
 
   <script>
     const checkBtn = document.getElementById('checkBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
     const result = document.getElementById('result');
+
+    function showMessage(html) {
+      result.classList.remove('hidden');
+      result.innerHTML = html;
+    }
+
+    function showResult(data) {
+      if (data.error) {
+        showMessage(
+          '<p class="text-lg font-bold text-amber-300">' + data.error + '</p>' +
+          (data.filename ? '<p class="mt-2 text-sm text-slate-400">File: ' + data.filename + '</p>' : '')
+        );
+        return;
+      }
+      const scoreColor =
+        data.score >= 60 ? 'text-red-400' : data.score >= 30 ? 'text-amber-300' : 'text-emerald-400';
+      const flags = data.flags && data.flags.length
+        ? '<ul class="mt-3 list-disc space-y-1 pl-5 text-slate-300">' +
+          data.flags.map((flag) => '<li>' + flag + '</li>').join('') +
+          '</ul>'
+        : '<p class="mt-3 text-sm text-slate-400">No red flags detected.</p>';
+      showMessage(
+        '<div class="text-5xl font-black ' + scoreColor + '">' + data.score + '/100</div>' +
+        '<p class="mt-1 text-xl font-extrabold">' + data.verdict + '</p>' +
+        (data.filename ? '<p class="mt-1 text-sm text-slate-400">File: ' + data.filename + '</p>' : '') +
+        flags
+      );
+    }
+
+    function showBackendError(error) {
+      showMessage(
+        '<p class="text-lg font-bold">Could not reach the local backend.</p>' +
+        '<p class="mt-2 text-sm text-slate-400">Start it with: uvicorn main:app --reload, then try again. (' +
+        error.message +
+        ')</p>'
+      );
+    }
 
     checkBtn.addEventListener('click', async () => {
       const text = document.getElementById('offerText').value.trim();
-      result.classList.remove('hidden');
-
       if (!text) {
-        result.innerHTML = '<p class="text-lg font-bold">Paste an offer first.</p>';
+        showMessage('<p class="text-lg font-bold">Paste an offer first.</p>');
         return;
       }
-
       checkBtn.disabled = true;
       checkBtn.textContent = 'Checking...';
-      result.innerHTML = '<p class="text-slate-300">Checking offer...</p>';
-
+      showMessage('<p class="text-slate-300">Checking offer...</p>');
       try {
         const response = await fetch('http://127.0.0.1:8000/check', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text })
         });
-
-        if (!response.ok) {
-          throw new Error('Request failed: ' + response.status);
-        }
-
-        const data = await response.json();
-        const scoreColor =
-          data.score >= 60 ? 'text-red-400' : data.score >= 30 ? 'text-amber-300' : 'text-emerald-400';
-        const flags = data.flags && data.flags.length
-          ? '<ul class="mt-3 list-disc space-y-1 pl-5 text-slate-300">' +
-            data.flags.map((flag) => '<li>' + flag + '</li>').join('') +
-            '</ul>'
-          : '<p class="mt-3 text-sm text-slate-400">No red flags detected.</p>';
-
-        result.innerHTML =
-          '<div class="text-5xl font-black ' + scoreColor + '">' + data.score + '/100</div>' +
-          '<p class="mt-1 text-xl font-extrabold">' + data.verdict + '</p>' +
-          flags;
+        if (!response.ok) throw new Error('Request failed: ' + response.status);
+        showResult(await response.json());
       } catch (error) {
-        result.innerHTML =
-          '<p class="text-lg font-bold">Could not reach the local backend.</p>' +
-          '<p class="mt-2 text-sm text-slate-400">Start it with: uvicorn main:app --reload, then try again. (' +
-          error.message +
-          ')</p>';
+        showBackendError(error);
       } finally {
         checkBtn.disabled = false;
         checkBtn.textContent = 'Check Offer';
+      }
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      const fileInput = document.getElementById('offerFile');
+      const file = fileInput.files[0];
+      if (!file) {
+        showMessage('<p class="text-lg font-bold">Choose an offer letter file first.</p>');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', file);
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+      showMessage('<p class="text-slate-300">Checking ' + file.name + '...</p>');
+      try {
+        const response = await fetch('http://127.0.0.1:8000/check-file', {
+          method: 'POST',
+          body: formData
+        });
+        if (!response.ok) throw new Error('Request failed: ' + response.status);
+        showResult(await response.json());
+      } catch (error) {
+        showBackendError(error);
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload & Check';
       }
     });
   </script>
