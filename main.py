@@ -88,3 +88,32 @@ async def check_offer_file(file: UploadFile = File(...)):
     result = analyze_offer(text)
     result["filename"] = filename
     return result
+
+
+# In-memory application tracker (resets when the server restarts).
+applications = []
+
+
+@app.post("/applications")
+def add_application(application: dict):
+    entry = {
+        "company": application.get("company", ""),
+        "role": application.get("role", ""),
+        "status": application.get("status", "Applied"),
+        "follow_up_date": application.get("follow_up_date", ""),
+    }
+    applications.append(entry)
+    return entry
+
+
+@app.get("/applications")
+def list_applications():
+    return applications
+
+
+@app.delete("/applications/{index}")
+def delete_application(index: int):
+    if 0 <= index < len(applications):
+        removed = applications.pop(index)
+        return {"deleted": removed}
+    return {"error": "Application not found"}
